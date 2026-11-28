@@ -253,6 +253,159 @@ void insere_AVL_iterativo(Tree **raiz, int info, char *flag)
 }
 
 
+//Exclusao da AVL
+
+//Para isso vou seguir com o mesmo padrao da insercao AVL iterativa, vou procurar empilhando e quando achar faco a exclusao, depois eu desempilho, verifico quais estao desbalanceados e faco as rotacoes
+
+void exclusao_AVL_iterativo(Tree **raiz, int info)
+{
+    int flag = 0, FB, qtdeD, qtdeE, rotar = 0, FB_filho;
+    Tree *aux = *raiz, *atual = NULL, *sub, *paisub, *pai, *raiz_antiga;
+    pilha *p;
+    init(&p);
+    if(!*raiz)
+        printf("Arvore vazia!\n");
+    else
+    {
+        if((*raiz)->info == info)
+            flag = 1;
+        
+        else
+        {
+            while(aux && aux->info != info)
+            {
+                push(&p, aux);
+                if(info < aux->info)
+                    aux = aux->esq;
+                else
+                    aux = aux->dir;
+            }
+            if(aux)
+                flag = 1;
+        
+        }
+        if(flag) //Significa que achou
+        {
+            //Faz a exclusao
+            if(!aux->esq && !aux->dir) //Eh folha
+            {
+                if(aux == *raiz)
+                    *raiz = NULL;
+                else
+                {
+                    pop(&p, &atual); //pega o pai
+                    if(aux->info < atual->info)
+                        atual->esq = NULL;
+                    else
+                        atual->dir = NULL;
+                }
+                free(aux);
+                rotar = 1;
+            }
+            else if(!aux->esq || !aux->dir) //Tem um filho
+            {
+                if(aux->esq)
+                    sub = aux->esq;
+                else
+                    sub = aux->dir;
+
+                if(aux == *raiz)
+                    *raiz = sub;
+                else
+                {
+                    pop(&p, &atual);
+                    if(aux->info < atual->info)
+                        atual->esq = sub;
+                    else
+                        atual->dir = sub;
+                }
+                free(aux);
+                rotar = 1;
+            }
+            else
+            {
+                //Procura o menor da direita e guarda o pai do substituto
+                paisub = aux;
+                sub = aux->dir;
+                push(&p, paisub);
+                while(sub->esq)
+                {
+                    paisub = sub;
+                    push(&p, paisub);
+                    sub = sub->esq;
+                }
+
+                aux->info = sub->info;
+                if(paisub == aux)
+                    paisub->dir = sub->dir;
+                else
+                    paisub->esq = sub->dir;
+
+                pop(&p, &atual);
+                free(sub);
+                rotar = 1;
+            }
+        }
+        else
+            printf("Nao foi possivel achar o elemento!\n");
+
+        //Comeca pelo pai do no removido e sobe ate a raiz
+        while(rotar && atual)
+        {
+            pai = NULL;
+            if(!isEmpty(p))
+                pop(&p, &pai);
+
+            qtdeD = altura_iterativa(atual->dir);
+            qtdeE = altura_iterativa(atual->esq);
+
+            FB = qtdeD - qtdeE;
+
+            if(FB < -1 || FB > 1)
+            {
+                raiz_antiga = atual;
+                if(FB > 1) //Olha o filho da direita
+                {
+                    FB_filho = altura_iterativa(atual->dir->dir) - altura_iterativa(atual->dir->esq);
+
+                    if(FB_filho == -1) //sinais diferentes
+                    {
+                        rotacao_direita(&atual->dir);
+                        rotacao_esq(&atual);
+                    }
+                    else
+                        rotacao_esq(&atual);
+                }
+                else //se for -2
+                {
+                    FB_filho = altura_iterativa(atual->esq->dir) - altura_iterativa(atual->esq->esq);
+
+                    if(FB_filho == 1) //sinais diferentes
+                    {
+                        rotacao_esq(&atual->esq);
+                        rotacao_direita(&atual);
+                    }
+                    else
+                        rotacao_direita(&atual);
+                }
+                //Depois do balanceamento faz a ligacao
+                if(!pai)
+                    *raiz = atual;
+                else if(pai->esq == raiz_antiga)
+                    pai->esq = atual;
+                else
+                    pai->dir = atual;
+            }
+            atual = pai;
+        }
+        
+    }
+
+    //Libera a pilha se a busca nao encontrou o elemento
+    while(!isEmpty(p))
+        pop(&p, &atual);
+}
+
 
 //Exercicio AVL: Conta folhas
 int conta_folhas_AVL(Tree *raiz)
