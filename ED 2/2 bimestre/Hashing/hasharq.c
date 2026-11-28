@@ -255,6 +255,62 @@ void reorganiza(int cod)
     }
 }
 
+//Exclusao de todos com status 0, utilizamos pra isso two pointers em arquivos, um no inicio e outro no final
+
+void reorganizaGeral()
+{
+    int i, pos;
+    tphash dados, dadosPos;
+    FILE *Ptrarq = fopen("hashArq.dat", "rb+");
+
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        fseek(Ptrarq, 0, 2);
+        pos = ftell(Ptrarq)/sizeof(tphash);
+        pos--;
+
+        for(i = 0; i < pos; i++)
+        {
+            fseek(Ptrarq, i*sizeof(tphash), 0);
+            fread(&dados, sizeof(tphash), 1, Ptrarq);
+
+            if(!dados.status)
+            {
+                fseek(Ptrarq, pos*sizeof(tphash), 0);
+                fread(&dadosPos, sizeof(tphash), 1, Ptrarq);
+
+                while(pos > i && !dadosPos.status)
+                {
+                    pos--;
+                    fseek(Ptrarq, pos*sizeof(tphash), 0);
+                    fread(&dadosPos, sizeof(tphash), 1, Ptrarq);
+                }
+
+                if(pos > i)
+                {
+                    fseek(Ptrarq, i*sizeof(tphash), 0);
+                    fwrite(&dadosPos, sizeof(tphash), 1, Ptrarq);
+                }
+
+                pos--;
+            }
+        }
+
+        if(i == pos)
+        {
+            fseek(Ptrarq, i*sizeof(tphash), 0);
+            fread(&dados, sizeof(tphash), 1, Ptrarq);
+            if(!dados.status)
+                pos--;
+        }
+
+        ftruncate(fileno(Ptrarq), (pos + 1)*sizeof(tphash));
+        fclose(Ptrarq);
+    }
+}
+
 
 
 
