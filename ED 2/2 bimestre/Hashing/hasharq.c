@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 //Estrutura de dados para hash e arquivo
 
@@ -212,6 +213,49 @@ void insereArqHash(tphash reg)
         fclose(Ptrarq);
     }
 }
+
+//Exclui um registro pelo codigo, coloca o ultimo no lugar dele e trunca o arquivo
+//Depois vou fazer a exclusao dos registros com status 0
+
+void reorganiza(int cod)
+{
+    tphash dados, ultimoDado;
+    int pos=0;
+    long posUltimo, tamRegistro = sizeof(tphash);
+    FILE *Ptrarq = fopen("hashArq.txt", "rb+");
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        //Procura no arquivo o codigo
+        fread(&dados, sizeof(tphash), 1, Ptrarq);
+        while(!feof(Ptrarq) && dados.codigo != cod)
+        {
+            fread(&dados, sizeof(tphash), 1, Ptrarq);
+            pos++;
+        }
+        if(!feof(Ptrarq)) //quer dizer que achou
+        {
+            fseek(Ptrarq, 0, 2);
+            posUltimo = ftell(Ptrarq) - tamRegistro;
+            if(pos*tamRegistro != posUltimo)
+            {
+                fseek(Ptrarq, posUltimo, 0);
+                fread(&ultimoDado, sizeof(tphash), 1, Ptrarq);
+                fseek(Ptrarq, pos*tamRegistro, 0);
+                fwrite(&ultimoDado, sizeof(tphash), 1, Ptrarq);
+                fflush(Ptrarq);
+            }
+
+            ftruncate(fileno(Ptrarq), posUltimo);
+        }
+        else
+            printf("Nao foi possivel achar o elemento!\n");
+        fclose(Ptrarq);
+    }
+}
+
+
 
 
 int main(void)
