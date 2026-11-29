@@ -341,8 +341,63 @@ void insercao_AVL_Iterativo(Tree **raiz, int info)
     }
 }
 
+//Colocar as informacoes das posicoes dos funcionarios na arvore AVL, percorrendo o arquivo
+void construirAVLarq(Listaor *L)
+{
+    FILE *Ptrarq = fopen("funcionarios.dat", "rb");
+    Regfunc dados;
+    int pos=0;
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        while(L)
+        {
+            fseek(Ptrarq, 0, 0);
+            fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+            while(!feof(Ptrarq))
+            {
+                pos = ftell(Ptrarq)/sizeof(Regfunc);
+                pos--;
+                if(dados.codcargo == L->codcargo)
+                    insercao_AVL_Iterativo(&L->raiz, pos);
+                
+                fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+            }
+            L = L->prox;
+        }
+        fclose(Ptrarq);
+    }
+}
 
-//Busca binaria do IR
+//Busca binaria do IR (retorna a posicao no arq)
+int buscaBinIR(FILE *Ptrarq, int cod)
+{
+    fseek(Ptrarq, 0, 2);
+    RegIRRF dados;
+    int fim = ftell(Ptrarq)/sizeof(RegIRRF);
+    int inicio = 0;
+    int meio, achou = -1;
+    fim--;
+
+    while(inicio <= fim && achou == -1)
+    {
+        meio = inicio+(fim-inicio)/2;
+
+        fseek(Ptrarq, meio*sizeof(RegIRRF), 0);
+        fread(&dados, sizeof(RegIRRF), 1, Ptrarq);
+
+        if(dados.categoriaIR == cod)
+            achou = meio;
+        else if(cod < dados.categoriaIR)
+            fim = meio-1;
+        else
+            inicio = meio+1;
+    }
+    return achou;
+
+}
+
 
 
 //Relatorio percorrendo as listas dinamicas e arquivos!
