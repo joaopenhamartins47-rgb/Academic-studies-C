@@ -81,6 +81,38 @@ int hashCargo(int codcargo)
     return codcargo%N;
 }
 
+int buscaCargoHash(FILE *Ptrarq, int codcargo, Regcargo *cargo)
+{
+    Regcargo dados;
+    int end, terminou=0, achou=0;
+
+    if(Ptrarq && codcargo > 0)
+    {
+        end = hashCargo(codcargo);
+        fseek(Ptrarq, end*sizeof(Regcargo), 0);
+        fread(&dados, sizeof(Regcargo), 1, Ptrarq);
+
+        while(!feof(Ptrarq) && !terminou)
+        {
+            if(dados.codcargo == codcargo)
+            {
+                *cargo = dados;
+                achou = 1;
+                terminou = 1;
+            }
+            else if(dados.elo == 0)
+                terminou = 1;
+            else
+            {
+                fseek(Ptrarq, dados.elo*sizeof(Regcargo), 0);
+                fread(&dados, sizeof(Regcargo), 1, Ptrarq);
+            }
+        }
+    }
+
+    return achou;
+}
+
 int buscaNomeCargo(int codcargo)
 {
     int pos = buscaCargoPos(codcargo);
@@ -401,6 +433,76 @@ int buscaBinIR(FILE *Ptrarq, int cod)
 
 
 //Relatorio percorrendo as listas dinamicas e arquivos!
+
+//Ordem do relatorio:
+//Cod, Nome, cargo, salarioBase, aliquota, IRRF, SalarioLiquido
+
+void relatorio(Listaor *L)
+{
+    int pos;
+    FILE *Ptrarq = fopen("funcionarios.dat", "rb");
+    FILE *PtrarqIRRF = fopen("IRRF.dat", "rb");
+    FILE *PtrarqCargo = fopen("cargos.dat", "rb");
+    Regfunc dados;
+    Regcargo cargo;
+    RegIRRF dadosIRRF;
+    float IRFF=0;
+    float salarioLiquido=0;
+    Tree *raiz;
+    fila *f;
+    initF(&f);
+    if(!Ptrarq || !PtrarqIRRF || !PtrarqCargo)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        printf("### - Cod, Nome, cargo, salarioBase, aliquota, IRRF, SalarioLiquido - ###");
+        while(L)
+        {
+            raiz = L->raiz;
+            if(raiz)
+                enqueue(&f, raiz);
+            while(!isEmptyF(f))
+            {
+                dequeue(&f, &raiz);
+
+                fseek(Ptrarq, raiz->info*sizeof(Regfunc), 0);
+                fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+
+                if(!feof(Ptrarq) && buscaCargoHash(PtrarqCargo, dados.codcargo, &cargo))
+                {
+                    pos = buscaBinIR(PtrarqIRRF, cargo.categoriaIR);
+                    if(pos >= 0)
+                    {
+                        fseek(PtrarqIRRF, pos*sizeof(RegIRRF), 0);
+                        fread(&dadosIRRF, sizeof(RegIRRF), 1, PtrarqIRRF);
+
+                        IRFF = cargo.salarioBase*dadosIRRF.aliquota;
+                        salarioLiquido = cargo.salarioBase-IRFF;
+
+                        printf("%d - %s\t", dados.matricula, dados.nome);
+                        printf("%s\t %.2f", cargo.nome, cargo.salarioBase);
+                        printf("%f\t", dadosIRRF.aliquota);
+                        printf("%.2f\t %.2f", IRFF, salarioLiquido);
+                    }
+                }
+
+                if(raiz->esq)
+                    enqueue(&f, raiz->esq);
+                if(raiz->dir)
+                    enqueue(&f, raiz->dir);
+            }
+
+            L = L->prox;
+        }
+    }
+
+    if(Ptrarq)
+        fclose(Ptrarq);
+    if(PtrarqIRRF)
+        fclose(PtrarqIRRF);
+    if(PtrarqCargo)
+        fclose(PtrarqCargo);
+}
 
 
 
