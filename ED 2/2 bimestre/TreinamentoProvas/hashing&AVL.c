@@ -55,21 +55,19 @@ int buscaCargoPos(int codcargo)
 {
     FILE *Ptrarq = fopen("funcionarios.dat", "rb");
     Regfunc dados;
-    int pos=-1, i=0;
+    int pos=-1;
     if(!Ptrarq)
         printf("Erro ao abrir arquivo!\n");
     else
     {
         fread(&dados, sizeof(Regfunc), 1, Ptrarq);
-        while(!feof(Ptrarq) && !ferror(Ptrarq) && pos == -1)
+        while(!feof(Ptrarq) && dados.codcargo != codcargo)
+            fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+
+        if(!feof(Ptrarq) && dados.codcargo == codcargo)
         {
-            if(dados.codcargo == codcargo)
-                pos = i;
-            else
-            {
-                i++;
-                fread(&dados, sizeof(Regfunc), 1, Ptrarq);
-            }
+            fseek(Ptrarq, -sizeof(Regfunc), 1);
+            pos = ftell(Ptrarq)/sizeof(Regfunc);
         }
         fclose(Ptrarq);
     }
