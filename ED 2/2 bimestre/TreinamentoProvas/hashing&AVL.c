@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <TADarvore.h>
 
+#define N 10
 
 typedef arvore Tree;
 //Construcao da estrutura dinamica e geracao do relatorio atraves das estruturas: Lista ordenada pelo codigo do cargo (codCargo, raiz da arvore AVL, prox ->)
@@ -44,6 +45,64 @@ struct listaor
     Tree *raiz;
     struct listaor *prox;
 };typedef struct listaor Listaor;
+
+
+//vou fazer funcoes de busca e de insercao para quando for percorrer o arquivo, utiliza-las
+
+
+
+int buscaCargoPos(int codcargo)
+{
+    FILE *Ptrarq = fopen("funcionarios.dat", "rb");
+    Regfunc dados;
+    int pos=-1, i=0;
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+        while(!feof(Ptrarq) && !ferror(Ptrarq) && pos == -1)
+        {
+            if(dados.codcargo == codcargo)
+                pos = i;
+            else
+            {
+                i++;
+                fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+            }
+        }
+        fclose(Ptrarq);
+    }
+    return pos;
+}
+
+//Agora vou fazer a busca do cargo na tabela de hashing para ser possivel pegar o nome
+
+int hashCargo(int codcargo)
+{
+    return codcargo%N;
+}
+
+int buscaNomeCargo(int codcargo)
+{
+    int pos = buscaCargoPos(codcargo);
+    int indice=-1;
+    //Por enquanto devolve o indice inicial no hash
+    if(pos >= 0)
+        indice = hashCargo(codcargo);
+    return indice;
+}
+
+//Construcao da lista ordenada pelo codigo
+
+//Busca binaria do IR
+
+//Insercao do codigo AVL
+
+//Relatorio percorrendo as listas dinamicas e arquivos!
+
+
+
 
 
 int main(void)
