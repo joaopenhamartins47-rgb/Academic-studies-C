@@ -91,11 +91,259 @@ int buscaNomeCargo(int codcargo)
     return indice;
 }
 
+int buscaCargoLista(Listaor *L, int codcargo)
+{
+    int achou=0;
+
+    while(L && !achou)
+    {
+        if(L->codcargo == codcargo)
+            achou = 1;
+        else
+            L = L->prox;
+    }
+
+    return achou;
+}
+
+Listaor *criaNo(int cod)
+{
+    Listaor *novo = (Listaor*)malloc(sizeof(Listaor));
+    novo->codcargo = cod;
+    novo->prox = NULL;
+    novo->raiz = NULL;
+    return novo;
+}
+
+//insercao ordenada da lista
+void inserirNaLista(Listaor **L, int cod)
+{
+    Listaor *novo;
+    Listaor *aux = *L, *ant = NULL;
+    novo = criaNo(cod);
+    if(!*L)
+        *L = novo;
+    else
+    {
+        //Faz a busca para achar a posicao certa
+        while(aux && cod > aux->codcargo)
+        {
+            ant = aux;
+            aux = aux->prox;
+        }
+
+        if(!ant)
+        {
+            novo->prox = *L;
+            *L = novo;
+        }
+        else
+        {
+            ant->prox = novo;
+            novo->prox = aux;
+        }
+    }
+}
+
 //Construcao da lista ordenada pelo codigo
+
+void construir_lista_ordenada(Listaor **L)
+{
+    FILE *Ptrarq = fopen("funcionarios.dat", "rb");
+    Regfunc dados;
+    int tem=0;
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+        while(!feof(Ptrarq))
+        {
+            tem = buscaCargoLista(*L, dados.codcargo);
+
+            if(!tem)
+                inserirNaLista(L, dados.codcargo);
+
+            fread(&dados, sizeof(Regfunc), 1, Ptrarq);
+        }
+        fclose(Ptrarq);
+    }
+}
+
+Tree *criaNoArvore(int info)
+{
+    Tree *novo = (Tree*)malloc(sizeof(Tree));
+    novo->esq = novo->dir = NULL;
+    novo->info = info;
+
+    return novo;
+}
+
+int alturaIterativo(Tree *raiz)
+{
+    int h=0;
+    fila *f;
+    initF(&f);
+    if(raiz)
+    {
+        enqueue(&f, raiz);
+        enqueue(&f, NULL);
+        while(!isEmptyF(f))
+        {
+            dequeue(&f, &raiz);
+            if(raiz)
+            {
+                if(raiz->esq)
+                    enqueue(&f, raiz->esq);
+                if(raiz->dir)
+                    enqueue(&f, raiz->dir);
+            }
+            else
+            {
+                h++;
+                if(!isEmptyF(f))
+                    enqueue(&f, NULL);
+            }
+        }
+    }
+    return h;
+}
+
+void rotacao_esq(Tree **P)
+{
+    //olha o da direita
+    Tree *Q, *temp;
+    Q = (*P)->dir;
+    temp = Q->esq;
+
+    Q->esq = *P;
+    (*P)->dir = temp;
+    *P = Q;
+}
+
+void rotacao_dir(Tree **P)
+{
+    Tree *Q, *temp;
+
+    Q = (*P)->esq;
+    temp = Q->dir;
+
+    Q->dir = *P;
+    (*P)->esq = temp;
+    *P = Q;
+}
+
+//Insercao do codigo AVL
+void insercao_AVL_Iterativo(Tree **raiz, int info)
+{
+    int FB, FB_filho, flag=0, qtdeD, qtdeE;
+    Tree *aux = *raiz, *pai, *raiz_antiga;
+    pilha *p;
+    init(&p);
+    if(!*raiz)
+    {
+        *raiz = criaNoArvore(info);
+        flag = 1;
+    }
+
+    while(aux && !flag)
+    {
+        if(info < aux->info)
+        {
+            if(!aux->esq)
+            {
+                aux->esq = criaNoArvore(info);
+                flag = 1;
+            }
+            else
+            {
+                push(&p, aux);
+                aux = aux->esq;
+            }
+
+        }
+        else
+        {
+            if(!aux->dir)
+            {
+                aux->dir = criaNoArvore(info);
+                flag = 1;
+            }
+            else
+            {
+                push(&p, aux);
+                aux = aux->dir;
+            }
+        }
+    }
+    if(flag)
+    {
+        //Faz o algoritmo de altura e de rotacoes da AVL para manter balanceado
+        aux = NULL;
+        if(!isEmpty(p))
+            pop(&p, &aux);
+
+        while(aux)
+        {
+            pai = NULL;
+            if(!isEmpty(p))
+                pop(&p, &pai);
+
+            qtdeD = qtdeE = FB = 0;
+
+            qtdeD = alturaIterativo(aux->dir);
+            qtdeE = alturaIterativo(aux->esq);
+
+            FB = qtdeD - qtdeE;
+
+            if(FB < -1 || FB > 1)
+            {
+                raiz_antiga = aux;
+                //Ai conta o FB filho
+
+                if(FB < -1) //Se ele for negativo, olha o filho da esquerda
+                {
+                    FB_filho = alturaIterativo(aux->esq->dir) - alturaIterativo(aux->esq->esq);
+
+                    if(FB_filho == -1)
+                    {
+                        rotacao_dir(&aux);
+                    }
+                    else
+                    {
+                        rotacao_esq(&aux->esq);
+                        rotacao_dir(&aux);
+                    }
+                }
+                else //2
+                {
+                    FB_filho = alturaIterativo(aux->dir->dir) - alturaIterativo(aux->dir->esq);
+
+                    if(FB_filho == 1)
+                    {
+                        rotacao_esq(&aux);
+                    }
+                    else
+                    {
+                        rotacao_dir(&aux->dir);
+                        rotacao_esq(&aux);
+                    }
+                }
+                if(!pai)
+                    *raiz = aux;
+                else if(pai->esq == raiz_antiga)
+                    pai->esq = aux;
+                else
+                    pai->dir = aux;
+            }
+            aux = pai;
+        }
+    }
+}
+
 
 //Busca binaria do IR
 
-//Insercao do codigo AVL
 
 //Relatorio percorrendo as listas dinamicas e arquivos!
 
