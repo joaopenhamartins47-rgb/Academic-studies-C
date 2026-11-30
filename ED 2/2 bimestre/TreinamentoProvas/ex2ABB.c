@@ -43,6 +43,74 @@ void insercao_ABB_vetor(Tree **raiz, int vet[], int inicio, int fim)
     }  
 }
 
+//ABB em arquivo binario
+struct regarv
+{
+    int esq, info, dir;
+};typedef struct regarv Regarv;
+
+//Insercao de uma informacao na arvore em disco
+void inserir_ABB(int info, char caminho[])
+{
+    FILE *Ptrarq = fopen(caminho, "rb+");
+    int achou = 0, pos=0, final=0;
+    Regarv dados;
+    if(!Ptrarq)
+        printf("Erro ao abrir arquivo!\n");
+    else
+    {
+        fseek(Ptrarq, 0, 2);
+        final = ftell(Ptrarq)/sizeof(Regarv);
+
+        fseek(Ptrarq, 0, 0);
+        fread(&dados, sizeof(Regarv), 1, Ptrarq);
+        while(!feof(Ptrarq) && !achou)
+        {
+            if(info < dados.info)
+            {
+                if(dados.esq == -1)
+                {
+                    fseek(Ptrarq, -sizeof(Regarv), 1);
+                    dados.esq = final;
+                    fwrite(&dados, sizeof(Regarv), 1, Ptrarq);
+                    achou = 1;
+                }
+                else
+                {
+                    fseek(Ptrarq, dados.esq*sizeof(Regarv), 0);
+                    fread(&dados, sizeof(Regarv), 1, Ptrarq);
+                }
+            }
+            else
+            {
+                if(dados.dir == -1)
+                {
+                    fseek(Ptrarq, -sizeof(Regarv), 1);
+                    dados.dir = final;
+                    fwrite(&dados, sizeof(Regarv), 1, Ptrarq);
+                    achou = 1;
+                }
+                else
+                {
+                    fseek(Ptrarq, dados.dir*sizeof(Regarv), 0);
+                    fread(&dados, sizeof(Regarv), 1, Ptrarq);
+                }
+            }
+        }
+        fseek(Ptrarq, 0, 2);
+        dados.info = info;
+        dados.dir = dados.esq = -1;
+        fwrite(&dados, sizeof(Regarv), 1, Ptrarq);
+        fclose(Ptrarq);
+    }
+}
+
+
+//Exibicao de uma varredura em nivel
+
+
+//Excluir um nodo da arvore binaria
+
 int main(void)
 {
     return 0;
