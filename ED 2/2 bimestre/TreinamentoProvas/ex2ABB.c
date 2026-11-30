@@ -107,7 +107,41 @@ void inserir_ABB(int info, char caminho[])
 
 
 //Exibicao de uma varredura em nivel
+void exibir_em_nivel(char caminho[])
+{
+    FILE *Ptrarq = fopen(caminho, "rb");
+    Regarv dados;
+    int pos;
+    if(!Ptrarq)
+        printf("Arquivo inexistente!\n");
+    else
+    {
+        filaInt *f;
+        inicializarFila(&f);
+        fread(&dados, sizeof(Regarv), 1, Ptrarq);
+        if(!feof(Ptrarq))
+        {
+            if(dados.esq > 0)
+                enqueueInt(&f, dados.esq);
+            if(dados.dir > 0)
+                enqueueInt(&f, dados.dir);
+            printf("%d ", dados.info);
+            while(!filaVazia(f))
+            {
+                dequeueInt(&f, &pos);
+                fseek(Ptrarq, pos*sizeof(Regarv), 0);
+                fread(&dados, sizeof(Regarv), 1, Ptrarq);
+                printf("%d ", dados.info);
 
+                if(dados.esq > 0)
+                    enqueueInt(&f, dados.esq);
+                if(dados.dir > 0)
+                    enqueueInt(&f, dados.dir);
+            }
+        }
+        fclose(Ptrarq);
+    }
+}
 
 //Excluir um nodo da arvore binaria
 

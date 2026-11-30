@@ -133,6 +133,11 @@ void inserirFila(filaInt **f, int valor)
     }
 }
 
+void enqueueInt(filaInt **f, int valor)
+{
+    inserirFila(f, valor);
+}
+
 int removerFila(filaInt **f, int *valor)
 {
     filaInt *aux;
@@ -148,6 +153,11 @@ int removerFila(filaInt **f, int *valor)
     free(aux);
 
     return 1;
+}
+
+int dequeueInt(filaInt **f, int *valor)
+{
+    return removerFila(f, valor);
 }
 
 int filaVazia(filaInt *f)
